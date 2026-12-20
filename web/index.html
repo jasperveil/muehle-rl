@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mühle</title>
+<meta name="claude:search" content="A playable Mühle (Nine Men's Morris) board game against the computer. Tap points on a wooden board to place, move and jump stones, close mills and take your opponent's pieces. Three difficulty levels, undo, German or English labels. Also known as Nine Men's Morris, Mill or Merels.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+  --bg:light-dark(#efe7da,#17100b);--ink:light-dark(#22160d,#f2e8da);--soft:light-dark(#6b5643,#b9a690);
+  --panel:light-dark(#fffaf2,#24190f);--line:light-dark(#dccbb3,#3d2c1e);
+  --wood1:#e7c08a;--wood2:#c99350;--groove:#5a361b;--accent:#d2352b;--hi:#1f7a6b}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip}
+header{padding:18px max(4vw,16px) 6px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+h1{font:800 clamp(34px,5vw,48px)/1.05 Alegreya,Georgia,serif;margin:0}
+header p{margin:0;color:var(--soft)}
+main{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:24px;align-items:start;
+  max-width:1180px;margin:0 auto;padding:10px max(4vw,16px) 32px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+#wrap{width:100%;max-width:680px;margin:0 auto;position:relative}
+svg{display:block;width:100%;height:auto;touch-action:manipulation;user-select:none}
+.pt{cursor:pointer}
+.pt:focus{outline:none}.pt:focus-visible .hit{stroke:var(--hi);stroke-width:5}
+#status{font:700 clamp(21px,2.6vw,26px)/1.2 "Alegreya Sans",sans-serif;margin:0 0 4px;min-height:2.4em}
+#sub{color:var(--soft);margin:0 0 14px;min-height:1.5em}
+aside{display:flex;flex-direction:column;gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.trays{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tray h3{margin:0 0 6px;font-size:15px;font-weight:700}
+.tray .row{display:flex;flex-wrap:wrap;gap:3px;min-height:20px}
+.tray small{display:block;color:var(--soft);font-size:14px;margin-top:4px}
+.dot{width:17px;height:17px;border-radius:50%;display:inline-block}
+.dw{background:radial-gradient(circle at 35% 30%,#fff,#e9e1d3 60%,#b8ac98);box-shadow:0 1px 0 #0005}
+.db{background:radial-gradient(circle at 35% 30%,#6b6b6b,#1b1b1b 60%,#000);box-shadow:0 1px 0 #0007}
+.turn{outline:3px solid var(--hi);outline-offset:4px;border-radius:8px}
+button,select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);
+  background:var(--panel);color:var(--ink);padding:0 14px;cursor:pointer}
+button.primary{background:var(--groove);color:#fff6ea;border-color:var(--groove);font-weight:700}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--hi);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+.btns{display:flex;gap:10px;flex-wrap:wrap}.btns button{flex:1 1 120px}
+label{display:grid;gap:4px;font-size:15px;color:var(--soft)}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;grid-column:1/-1;min-height:44px}
+.check input{width:22px;height:22px;accent-color:var(--groove)}
+#log{margin:0;padding:0;list-style:none;max-height:180px;overflow:auto;font-size:15px;columns:2;column-gap:16px}
+#log li{break-inside:avoid;color:var(--soft)}#log li b{color:var(--ink);font-weight:500}
+details summary{cursor:pointer;font-weight:700;min-height:28px}
+details p{margin:8px 0 0;color:var(--soft);font-size:15px}
+.ring{fill:none;stroke:var(--accent);stroke-width:5}
+@media(prefers-reduced-motion:no-preference){.pulse{animation:p 1s ease-in-out infinite alternate}
+  .stone{transition:transform .18s}@keyframes p{from{opacity:.35}to{opacity:1}}}
+</style>
+</head>
+<body>
+<header><h1>Mühle</h1><p data-t="tag">Nine Men's Morris against the computer</p></header>
+<main>
+  <div id="wrap">
+    <svg id="board" viewBox="0 0 720 720" role="img" aria-label="Mühle board">
+      <defs>
+        <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ebc994"/><stop offset="1" stop-color="#c38c4a"/></linearGradient>
+        <radialGradient id="sw" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#ece4d6"/><stop offset="1" stop-color="#b3a690"/></radialGradient>
+        <radialGradient id="sb" cx=".36" cy=".3" r=".75"><stop offset="0" stop-color="#707070"/><stop offset=".5" stop-color="#202020"/><stop offset="1" stop-color="#000"/></radialGradient>
+      </defs>
+      <rect x="6" y="10" width="708" height="708" rx="28" fill="#0000002e"/>
+      <rect x="4" y="4" width="708" height="708" rx="28" fill="url(#wood)" stroke="#8b5a2b" stroke-width="3"/>
+      <rect x="18" y="18" width="680" height="680" rx="18" fill="none" stroke="#fff3" stroke-width="2"/>
+      <g id="grain" opacity=".16" stroke="#7a4a20" fill="none" stroke-width="2"></g>
+      <g id="lines" stroke="var(--groove)" stroke-width="7" stroke-linecap="round" fill="none"></g>
+      <g id="coords" fill="#5a361bb0" font-family="Alegreya Sans, sans-serif" font-size="19" font-weight="700" text-anchor="middle"></g>
+      <g id="pts"></g>
+    </svg>
+  </div>
+  <aside>
+    <div>
+      <p id="status" aria-live="polite">Your turn: place a stone</p>
+      <p id="sub"></p>
+      <div class="btns">
+        <button id="new" class="primary" type="button" data-t="new">New game</button>
+        <button id="undo" type="button" data-t="undo">Undo</button>
+      </div>
+    </div>
+    <div class="card trays">
+      <div class="tray" id="trayW"><h3 data-t="white">White</h3><div class="row"></div><small></small></div>
+      <div class="tray" id="trayB"><h3 data-t="black">Black</h3><div class="row"></div><small></small></div>
+    </div>
+    <div class="card opts">
+      <label><span data-t="level">Computer strength</span>
+        <select id="level"><option value="easy" data-t="easy">Easy</option><option value="medium" data-t="medium" selected>Medium</option><option value="hard" data-t="hard">Hard</option></select></label>
+      <label><span data-t="playAs">I play</span>
+        <select id="color"><option value="1" data-t="white">White</option><option value="2" data-t="black">Black</option></select></label>
+      <label><span data-t="lang">Language</span>
+        <select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
+      <label class="check"><input type="checkbox" id="flying" checked><span data-t="flying">Jump with 3 stones</span></label>
+    </div>
+    <div class="card"><details id="movesBox" open><summary data-t="moves">Moves</summary><ol id="log"></ol></details></div>
+    <div class="card"><details><summary data-t="howTitle">How to play</summary>
+      <p data-t="how1">Take turns placing your 9 stones. Three in a row along a line is a mill: you then take one of the opponent's stones (not one inside a mill, unless there is no other).</p>
+      <p data-t="how2">Once all stones are placed, move one stone along a line to the next free point. With only 3 stones left you may jump anywhere.</p>
+      <p data-t="how3">You lose with fewer than 3 stones or when you can't move. 100 moves in a row without taking a stone is a draw.</p>
+      <p data-t="how4">Colour and the jump rule apply from the next new game; strength changes right away.</p>
+    </details></div>
+  </aside>
+</main>
+<script src="engine.js"></script>
+<script>
+{
+const M = window.Muehle, NS = "http://www.w3.org/2000/svg";
+const $ = id => document.getElementById(id);
+const P = i => [60 + M.COORDS[i][0] * 100, 60 + M.COORDS[i][1] * 100];
+
+const T = {
+  en: { tag: "Nine Men's Morris against the computer", new: "New game", undo: "Undo", white: "White", black: "Black",
+    level: "Computer strength", easy: "Easy", medium: "Medium", hard: "Hard", playAs: "I play", lang: "Language",
+    flying: "Jump with 3 stones", moves: "Moves", howTitle: "How to play",
+    how1: "Take turns placing your 9 stones. Three in a row along a line is a mill: you then take one of the opponent's stones (not one inside a mill, unless there is no other).",
+    how2: "Once all stones are placed, move one stone along a line to the next free point. With only 3 stones left you may jump anywhere.",
+    how3: "You lose with fewer than 3 stones or when you can't move. 100 moves in a row without taking a stone is a draw.",
+    how4: "Colour and the jump rule apply from the next new game; strength changes right away.",
+    place: "Your turn: place a stone", move: "Your turn: move a stone", fly: "Your turn: jump with a stone",
+    pick: "Tap one of your stones", dest: "Now tap where it should go", mill: "Mill! Take one of the computer's stones",
+    millSub: "Stones with a red ring can be taken", think: "The computer is thinking…", aiMill: "The computer closed a mill",
+    win: "You win!", lose: "The computer wins", draw: "Draw", over: "Tap New game to play again",
+    inHand: n => n + " in hand", taken: n => n + " taken", you: "you", cpu: "computer", noUndo: "" },
+  de: { tag: "Gegen den Computer", new: "Neues Spiel", undo: "Zurück", white: "Weiß", black: "Schwarz",
+    level: "Spielstärke", easy: "Leicht", medium: "Mittel", hard: "Schwer", playAs: "Ich spiele", lang: "Sprache",
+    flying: "Springen mit 3 Steinen", moves: "Züge", howTitle: "Spielregeln",
+    how1: "Abwechselnd setzt ihr eure 9 Steine. Drei Steine in einer Reihe sind eine Mühle: Dann darfst du einen gegnerischen Stein wegnehmen (keinen aus einer Mühle, außer es gibt keinen anderen).",
+    how2: "Sind alle Steine gesetzt, zieht man einen Stein entlang einer Linie auf den nächsten freien Punkt. Mit nur noch 3 Steinen darf man springen.",
+    how3: "Wer weniger als 3 Steine hat oder nicht mehr ziehen kann, verliert. 100 Züge ohne geschlagenen Stein sind ein Unentschieden.",
+    how4: "Farbe und Sprungregel gelten ab dem nächsten neuen Spiel, die Spielstärke sofort.",
+    place: "Du bist dran: setze einen Stein", move: "Du bist dran: ziehe einen Stein", fly: "Du bist dran: du darfst springen",
+    pick: "Tippe auf einen deiner Steine", dest: "Jetzt tippe auf das Ziel", mill: "Mühle! Nimm einen Stein des Computers",
+    millSub: "Steine mit rotem Ring dürfen genommen werden", think: "Der Computer überlegt …", aiMill: "Der Computer hat eine Mühle geschlossen",
+    win: "Gewonnen!", lose: "Der Computer hat gewonnen", draw: "Unentschieden", over: "Tippe auf Neues Spiel für eine neue Runde",
+    inHand: n => n + " in der Hand", taken: n => n + " geschlagen", you: "du", cpu: "Computer", noUndo: "" }
+};
+
+let g = null;          // {settings:{level,color,flying}, actions:[]}
+let states = [], sel = null, timer = null, lang = "en";
+
+function store(k, v) { try { localStorage.setItem("muehle." + k, v); } catch (e) {} }
+function load(k) { try { return localStorage.getItem("muehle." + k); } catch (e) { return null; } }
+
+const cur = () => states[states.length - 1];
+const human = () => g.settings.color;
+const t = k => T[lang][k];
+
+function rebuild() {
+  states = [M.newGame({ flying: g.settings.flying })];
+  for (const a of g.actions) states.push(M.apply(cur(), a));
+}
+
+function drawStatic() {
+  const lines = $("lines"), coords = $("coords"), grain = $("grain");
+  let d = "";
+  for (let i = 0; i < M.N; i++) for (const j of M.ADJACENT[i]) if (j > i) {
+    const [x1, y1] = P(i), [x2, y2] = P(j); d += `M${x1} ${y1}L${x2} ${y2}`;
+  }
+  lines.innerHTML = `<path d="${d}"/>`;
+  let gr = "";
+  for (let k = 0; k < 14; k++) { const y = 40 + k * 48 + (k % 3) * 7; gr += `<path d="M20 ${y} C 200 ${y - 14}, 480 ${y + 16}, 700 ${y - 4}"/>`; }
+  grain.innerHTML = gr;
+  let c = "";
+  for (let x = 0; x < 7; x++) c += `<text x="${60 + x * 100}" y="712">${"abcdefg"[x]}</text>`;
+  for (let y = 0; y < 7; y++) c += `<text x="15" y="${68 + y * 100}">${7 - y}</text>`;
+  coords.innerHTML = c;
+  const pts = $("pts");
+  pts.innerHTML = M.COORDS.map((_, i) => { const [x, y] = P(i);
+    return `<g class="pt" data-i="${i}" tabindex="0" role="button" aria-label="${M.LABELS[i]}">
+      <circle class="hit" cx="${x}" cy="${y}" r="44" fill="transparent"/>
+      <circle cx="${x}" cy="${y}" r="11" fill="var(--groove)"/>
+      <g class="layer"></g></g>`; }).join("");
+}
+
+function legalFor(s) { return M.legalActions(s); }
+
+function render() {
+  const s = cur(), res = M.result(s), myTurn = res === null && s.toMove === human() && !timer;
+  const legal = myTurn ? legalFor(s) : [];
+  const last = g.actions.length ? M.decode(g.actions[g.actions.length - 1]) : null;
+  // which points are clickable and what marks they get
+  const targets = new Set(), selectable = new Set(), removable = new Set();
+  for (const a of legal) {
+    const d = M.decode(a);
+    if (d.kind === "remove") removable.add(d.to);
+    else if (d.kind === "place") targets.add(d.to);
+    else { selectable.add(d.from); if (sel === d.from) targets.add(d.to); }
+  }
+  if (sel !== null && !selectable.has(sel)) sel = null;
+  document.querySelectorAll(".pt").forEach(el => {
+    const i = +el.dataset.i, [x, y] = P(i), v = s.board[i];
+    let h = "";
+    if (last && last.kind === "move" && last.from === i) h += `<circle cx="${x}" cy="${y}" r="20" fill="none" stroke="#5a361b" stroke-width="3" stroke-dasharray="5 6" opacity=".7"/>`;
+    if (v) {
+      const lift = sel === i ? -8 : 0;
+      h += `<ellipse cx="${x + 3}" cy="${y + 9}" rx="33" ry="29" fill="#0000004d"/>`;
+      h += `<g class="stone" style="transform:translateY(${lift}px)"><circle cx="${x}" cy="${y}" r="33" fill="url(#${v === M.WHITE ? "sw" : "sb"})" stroke="${v === M.WHITE ? "#8a7d68" : "#000"}" stroke-width="2"/>
+            <circle cx="${x}" cy="${y}" r="22" fill="none" stroke="${v === M.WHITE ? "#0000001c" : "#ffffff1f"}" stroke-width="2"/></g>`;
+      if (last && last.to === i && last.kind !== "remove") h += `<circle cx="${x}" cy="${y}" r="6" fill="${v === M.WHITE ? "#5a361b" : "#e7c08a"}"/>`;
+      if (sel === i) h += `<circle cx="${x}" cy="${y - 8}" r="41" fill="none" stroke="var(--hi)" stroke-width="5"/>`;
+      if (removable.has(i)) h += `<circle class="ring pulse" cx="${x}" cy="${y}" r="42"/>`;
+    } else if (targets.has(i)) {
+      h += `<circle cx="${x}" cy="${y}" r="17" fill="var(--hi)" opacity=".75"/>`;
+    }
+    if (last && last.kind === "remove" && last.to === i && !v) h += `<path d="M${x - 14} ${y - 14}l28 28M${x + 14} ${y - 14}l-28 28" stroke="var(--accent)" stroke-width="5" stroke-linecap="round"/>`;
+    el.querySelector(".layer").innerHTML = h;
+    const active = targets.has(i) || selectable.has(i) || removable.has(i);
+    el.style.cursor = active ? "pointer" : "default";
+    el.setAttribute("aria-label", M.LABELS[i] + (v ? " " + (v === M.WHITE ? t("white") : t("black")) : ""));
+  });
+  // status
+  let st, sub = "";
+  if (res !== null) { st = res === 0 ? t("draw") : res === human() ? t("win") : t("lose"); sub = t("over"); }
+  else if (s.toMove !== human()) { st = s.pending ? t("aiMill") : t("think"); }
+  else if (s.pending) { st = t("mill"); sub = t("millSub"); }
+  else { const ph = M.phase(s); st = t(ph); if (ph !== "place") sub = sel === null ? t("pick") : t("dest"); }
+  $("status").textContent = st; $("sub").textContent = sub;
+  // trays
+  for (const [p, id] of [[M.WHITE, "trayW"], [M.BLACK, "trayB"]]) {
+    const el = $(id), n = M.hand(s, p), lost = M.PIECES - M.total(s, p);
+    el.querySelector(".row").innerHTML = Array.from({ length: n }, () => `<span class="dot ${p === M.WHITE ? "dw" : "db"}"></span>`).join("");
+    el.querySelector("small").textContent = `${t("inHand")(n)} · ${t("taken")(lost)} · ${p === human() ? t("you") : t("cpu")}`;
+    el.classList.toggle("turn", res === null && s.toMove === p);
+  }
+  // log: group actions into turns
+  const items = []; let ix = 0;
+  for (const a of g.actions) {
+    const d = M.decode(a);
+    if (d.kind === "remove" && items.length) items[items.length - 1].txt += " " + M.actionToStr(a);
+    else items.push({ n: ++ix, txt: M.actionToStr(a), w: states[items.reduce((k, it) => k + it.len, 0)]?.toMove, len: 0 });
+    items[items.length - 1].len++;
+  }
+  $("log").innerHTML = items.map(it => `<li><b>${it.w === M.WHITE ? "○" : "●"} ${it.txt}</b></li>`).join("");
+  $("log").scrollTop = 1e6;
+  $("undo").disabled = !g.actions.some((_, k) => states[k].toMove === human());
+}
+
+function act(a) {
+  g.actions.push(a); states.push(M.apply(cur(), a)); sel = null;
+  save(); render(); maybeAI();
+}
+
+function maybeAI() {
+  const s = cur();
+  if (M.result(s) !== null || s.toMove === human() || timer) return;
+  timer = setTimeout(() => {
+    timer = null;
+    const lvl = g.settings.level;
+    act(M.chooseMove(cur(), lvl));
+  }, s.pending ? 650 : 450);
+  render();
+}
+
+function click(i) {
+  const s = cur();
+  if (timer || M.result(s) !== null || s.toMove !== human()) return;
+  const legal = legalFor(s);
+  if (s.pending) { const a = M.removeAction(i); if (legal.includes(a)) act(a); return; }
+  if (M.phase(s) === "place") { const a = M.placeAction(i); if (legal.includes(a)) act(a); return; }
+  if (sel !== null && legal.includes(M.moveAction(sel, i))) { act(M.moveAction(sel, i)); return; }
+  if (s.board[i] === human() && legal.some(a => M.decode(a).from === i)) sel = sel === i ? null : i;
+  else sel = null;
+  render();
+}
+
+function undo() {
+  if (timer) { clearTimeout(timer); timer = null; }
+  // drop actions until it is the human's normal turn again (and at least one human action is undone)
+  let undoneHuman = false;
+  while (g.actions.length) {
+    const prev = states[states.length - 2];
+    if (prev.toMove === human()) undoneHuman = true;
+    g.actions.pop(); states.pop();
+    const s = cur();
+    if (undoneHuman && s.toMove === human() && !s.pending) break;
+  }
+  sel = null; save(); render(); maybeAI();
+}
+
+function newGame() {
+  if (timer) { clearTimeout(timer); timer = null; }
+  g = { settings: { level: $("level").value, color: +$("color").value, flying: $("flying").checked }, actions: [] };
+  sel = null; rebuild(); save(); render(); maybeAI();
+}
+
+function setLang(l) {
+  lang = T[l] ? l : "en"; document.documentElement.lang = lang; $("lang").value = lang; store("lang", lang);
+  document.querySelectorAll("[data-t]").forEach(el => { const v = T[lang][el.dataset.t]; if (typeof v === "string") el.textContent = v; });
+  if (g) render();
+}
+
+function save() { store("game", JSON.stringify(g)); }
+
+function start(data) {
+  drawStatic();
+  setLang(data.lang || load("lang") || ((navigator.language || "").startsWith("de") ? "de" : "en"));
+  let saved = data.game;
+  if (!saved) { try { saved = JSON.parse(load("game") || "null"); } catch (e) { saved = null; } }
+  if (saved && saved.settings && Array.isArray(saved.actions)) {
+    g = saved;
+    try { rebuild(); } catch (e) { g = null; }
+  }
+  if (!g) { g = { settings: { level: "medium", color: 1, flying: true }, actions: [] }; rebuild(); }
+  $("level").value = g.settings.level; $("color").value = String(g.settings.color); $("flying").checked = g.settings.flying;
+  $("pts").addEventListener("click", e => { const el = e.target.closest(".pt"); if (el) click(+el.dataset.i); });
+  $("pts").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && e.target.closest(".pt")) { e.preventDefault(); click(+e.target.closest(".pt").dataset.i); } });
+  $("new").addEventListener("click", newGame);
+  $("undo").addEventListener("click", undo);
+  $("lang").addEventListener("change", e => setLang(e.target.value));
+  // strength can change mid-game; colour and jumping rule need a new game
+  $("level").addEventListener("change", e => { g.settings.level = e.target.value; save(); });
+  window.claude?.hot?.snapshot?.(() => ({ game: g, lang }));
+  render(); maybeAI();
+}
+
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
