@@ -11,6 +11,7 @@ people who learned the game at a kitchen table rather than from a rulebook.
 | `muehle/game.py` | Rules as an immutable `State`. Actions are integers 0–623 (place / move / remove). |
 | `muehle/players.py` | `RandomPlayer` and `MinimaxPlayer` (alpha-beta; levels `easy`, `medium`, `hard`). |
 | `muehle/env.py` | RL interface: `encode(state)` (81 floats, side-to-move view), `action_mask`, `MuehleEnv`. |
+| `muehle/vs_env.py` | Single-agent env for DQN: a fixed opponent is part of the environment. Reward ±1 for win/loss plus ±`capture_reward` (default 0.1) per stone taken/lost. |
 | `muehle/cli.py` | Play in the terminal. |
 | `web/` | Playable browser board. `engine.js` is a port of the Python rules. |
 | `tests/` | Rules tests, plus a check that `engine.js` agrees with Python move for move. |
