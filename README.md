@@ -31,6 +31,8 @@ python -m muehle.cli --level hard --black    # computer starts
 
 Type `d6` to place, `d6 d5` to move, `undo`, `quit`.
 
+Against your trained model: `python -m muehle.cli --model checkpoint.pt` (add `--black` to let it start, `--epsilon 0.2` to make it weaker).
+
 ## Rules used
 
 Standard rules: 9 stones each, White starts, all stones placed before moving,

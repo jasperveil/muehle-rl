@@ -1,5 +1,7 @@
 """Play Mühle in the terminal: ``python -m muehle.cli --level medium``.
 
+Against your trained model: ``python -m muehle.cli --model checkpoint.pt``.
+
 Enter a point to place (``d6``), two points to move (``d6 d5`` or ``d6-d5``),
 and a point to remove after closing a mill. ``undo`` takes back your last
 turn, ``quit`` exits.
@@ -36,9 +38,17 @@ def main(argv=None):
     ap.add_argument("--level", choices=["random", *MinimaxPlayer.LEVELS], default="medium")
     ap.add_argument("--black", action="store_true", help="play Black (the computer starts)")
     ap.add_argument("--no-flying", action="store_true", help="no flying with three pieces")
+    ap.add_argument("--model", metavar="CHECKPOINT", help="play against a trained DQN, e.g. checkpoint.pt")
+    ap.add_argument("--epsilon", type=float, default=0.0,
+                    help="with --model: chance of a random move (makes it weaker, default 0)")
     args = ap.parse_args(argv)
 
-    ai = RandomPlayer() if args.level == "random" else MinimaxPlayer.level(args.level)
+    if args.model:
+        from .dqn_player import DQNPlayer   # needs torch, so only imported when used
+        ai = DQNPlayer(args.model, epsilon=args.epsilon)
+    else:
+        ai = RandomPlayer() if args.level == "random" else MinimaxPlayer.level(args.level)
+    print(f"Opponent: {ai.name}")
     human = BLACK if args.black else WHITE
     s = new_game(flying=not args.no_flying)
     history = [s]
