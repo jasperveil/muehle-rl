@@ -31,7 +31,9 @@ python -m muehle.cli --level hard --black    # computer starts
 
 Type `d6` to place, `d6 d5` to move, `undo`, `quit`.
 
-Against your trained model: `python -m muehle.cli --model checkpoint.pt` (add `--black` to let it start, `--epsilon 0.2` to make it weaker).
+Against your trained model in the browser: `python -m muehle.export_model checkpoint.pt web/model.json`, open `web/index.html`, choose **My model** and load `model.json`. The browser runs the same network as PyTorch (checked by `tests/test_browser_model.py`).
+
+Against your trained model in the terminal: `python -m muehle.cli --model checkpoint.pt` (add `--black` to let it start, `--epsilon 0.2` to make it weaker).
 
 ## Rules used
 

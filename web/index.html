@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Mühle</title>
-<meta name="claude:search" content="A playable Mühle (Nine Men's Morris) board game against the computer. Tap points on a wooden board to place, move and jump stones, close mills and take your opponent's pieces. Three difficulty levels, undo, German or English labels. Also known as Nine Men's Morris, Mill or Merels.">
+<meta name="claude:search" content="A playable Mühle (Nine Men's Morris) board game against the computer. Tap points on a wooden board to place, move and jump stones, close mills and take your opponent's pieces. Three difficulty levels or your own trained model, undo, German or English labels. Also known as Nine Men's Morris, Mill or Merels.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alegreya:wght@700;800&family=Alegreya+Sans:wght@400;500;700&display=swap" rel="stylesheet">
@@ -49,6 +49,8 @@ label{display:grid;gap:4px;font-size:15px;color:var(--soft)}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .check{display:flex;align-items:center;gap:10px;color:var(--ink);font-size:16px;grid-column:1/-1;min-height:44px}
 .check input{width:22px;height:22px;accent-color:var(--groove)}
+.model{grid-column:1/-1;display:grid;gap:6px}.model p{margin:0;font-size:15px;color:var(--soft)}.model p.err{color:var(--accent)}
+input[type=file]{font:inherit;font-size:15px;color:var(--ink);min-height:44px}
 #log{margin:0;padding:0;list-style:none;max-height:180px;overflow:auto;font-size:15px;columns:2;column-gap:16px}
 #log li{break-inside:avoid;color:var(--soft)}#log li b{color:var(--ink);font-weight:500}
 details summary{cursor:pointer;font-weight:700;min-height:28px}
@@ -92,19 +94,24 @@ details p{margin:8px 0 0;color:var(--soft);font-size:15px}
     </div>
     <div class="card opts">
       <label><span data-t="level">Computer strength</span>
-        <select id="level"><option value="easy" data-t="easy">Easy</option><option value="medium" data-t="medium" selected>Medium</option><option value="hard" data-t="hard">Hard</option></select></label>
+        <select id="level"><option value="easy" data-t="easy">Easy</option><option value="medium" data-t="medium" selected>Medium</option><option value="hard" data-t="hard">Hard</option><option value="model" data-t="model">My model</option></select></label>
       <label><span data-t="playAs">I play</span>
         <select id="color"><option value="1" data-t="white">White</option><option value="2" data-t="black">Black</option></select></label>
       <label><span data-t="lang">Language</span>
         <select id="lang"><option value="de">Deutsch</option><option value="en">English</option></select></label>
       <label class="check"><input type="checkbox" id="flying" checked><span data-t="flying">Jump with 3 stones</span></label>
+      <div id="modelBox" class="model" hidden>
+        <label><span data-t="modelFile">Model file (model.json)</span>
+          <input type="file" id="modelFile" accept=".json,application/json"></label>
+        <p id="modelInfo" aria-live="polite">No model loaded</p>
+      </div>
     </div>
     <div class="card"><details id="movesBox" open><summary data-t="moves">Moves</summary><ol id="log"></ol></details></div>
     <div class="card"><details><summary data-t="howTitle">How to play</summary>
       <p data-t="how1">Take turns placing your 9 stones. Three in a row along a line is a mill: you then take one of the opponent's stones (not one inside a mill, unless there is no other).</p>
       <p data-t="how2">Once all stones are placed, move one stone along a line to the next free point. With only 3 stones left you may jump anywhere.</p>
       <p data-t="how3">You lose with fewer than 3 stones or when you can't move. 100 moves in a row without taking a stone is a draw.</p>
-      <p data-t="how4">Colour and the jump rule apply from the next new game; strength changes right away.</p>
+      <p data-t="how4">Colour and the jump rule apply from the next new game; strength changes right away. To play your own trained model, choose My model and load model.json (made with python -m muehle.export_model).</p>
     </details></div>
   </aside>
 </main>
@@ -117,24 +124,24 @@ const P = i => [60 + M.COORDS[i][0] * 100, 60 + M.COORDS[i][1] * 100];
 
 const T = {
   en: { tag: "Nine Men's Morris against the computer", new: "New game", undo: "Undo", white: "White", black: "Black",
-    level: "Computer strength", easy: "Easy", medium: "Medium", hard: "Hard", playAs: "I play", lang: "Language",
+    level: "Computer strength", easy: "Easy", medium: "Medium", hard: "Hard", model: "My model", modelFile: "Model file (model.json)", noModel: "No model loaded", modelOk: s => "Model loaded" + (s ? " (trained " + s.toLocaleString("en") + " steps)" : ""), modelBad: "That file is not a Mühle model", needModel: "Load your model file to continue", playAs: "I play", lang: "Language",
     flying: "Jump with 3 stones", moves: "Moves", howTitle: "How to play",
     how1: "Take turns placing your 9 stones. Three in a row along a line is a mill: you then take one of the opponent's stones (not one inside a mill, unless there is no other).",
     how2: "Once all stones are placed, move one stone along a line to the next free point. With only 3 stones left you may jump anywhere.",
     how3: "You lose with fewer than 3 stones or when you can't move. 100 moves in a row without taking a stone is a draw.",
-    how4: "Colour and the jump rule apply from the next new game; strength changes right away.",
+    how4: "Colour and the jump rule apply from the next new game; strength changes right away. To play your own trained model, choose My model and load model.json (made with python -m muehle.export_model).",
     place: "Your turn: place a stone", move: "Your turn: move a stone", fly: "Your turn: jump with a stone",
     pick: "Tap one of your stones", dest: "Now tap where it should go", mill: "Mill! Take one of the computer's stones",
     millSub: "Stones with a red ring can be taken", think: "The computer is thinking…", aiMill: "The computer closed a mill",
     win: "You win!", lose: "The computer wins", draw: "Draw", over: "Tap New game to play again",
     inHand: n => n + " in hand", taken: n => n + " taken", you: "you", cpu: "computer", noUndo: "" },
   de: { tag: "Gegen den Computer", new: "Neues Spiel", undo: "Zurück", white: "Weiß", black: "Schwarz",
-    level: "Spielstärke", easy: "Leicht", medium: "Mittel", hard: "Schwer", playAs: "Ich spiele", lang: "Sprache",
+    level: "Spielstärke", easy: "Leicht", medium: "Mittel", hard: "Schwer", model: "Mein Modell", modelFile: "Modelldatei (model.json)", noModel: "Kein Modell geladen", modelOk: s => "Modell geladen" + (s ? " (" + s.toLocaleString("de") + " Schritte trainiert)" : ""), modelBad: "Diese Datei ist kein Mühle-Modell", needModel: "Lade deine Modelldatei, um weiterzuspielen", playAs: "Ich spiele", lang: "Sprache",
     flying: "Springen mit 3 Steinen", moves: "Züge", howTitle: "Spielregeln",
     how1: "Abwechselnd setzt ihr eure 9 Steine. Drei Steine in einer Reihe sind eine Mühle: Dann darfst du einen gegnerischen Stein wegnehmen (keinen aus einer Mühle, außer es gibt keinen anderen).",
     how2: "Sind alle Steine gesetzt, zieht man einen Stein entlang einer Linie auf den nächsten freien Punkt. Mit nur noch 3 Steinen darf man springen.",
     how3: "Wer weniger als 3 Steine hat oder nicht mehr ziehen kann, verliert. 100 Züge ohne geschlagenen Stein sind ein Unentschieden.",
-    how4: "Farbe und Sprungregel gelten ab dem nächsten neuen Spiel, die Spielstärke sofort.",
+    how4: "Farbe und Sprungregel gelten ab dem nächsten neuen Spiel, die Spielstärke sofort. Für dein eigenes trainiertes Modell wähle Mein Modell und lade model.json (erstellt mit python -m muehle.export_model).",
     place: "Du bist dran: setze einen Stein", move: "Du bist dran: ziehe einen Stein", fly: "Du bist dran: du darfst springen",
     pick: "Tippe auf einen deiner Steine", dest: "Jetzt tippe auf das Ziel", mill: "Mühle! Nimm einen Stein des Computers",
     millSub: "Steine mit rotem Ring dürfen genommen werden", think: "Der Computer überlegt …", aiMill: "Der Computer hat eine Mühle geschlossen",
@@ -143,7 +150,7 @@ const T = {
 };
 
 let g = null;          // {settings:{level,color,flying}, actions:[]}
-let states = [], sel = null, timer = null, lang = "en";
+let states = [], sel = null, timer = null, lang = "en", model = null, modelErr = false;
 
 function store(k, v) { try { localStorage.setItem("muehle." + k, v); } catch (e) {} }
 function load(k) { try { return localStorage.getItem("muehle." + k); } catch (e) { return null; } }
@@ -218,6 +225,7 @@ function render() {
   // status
   let st, sub = "";
   if (res !== null) { st = res === 0 ? t("draw") : res === human() ? t("win") : t("lose"); sub = t("over"); }
+  else if (s.toMove !== human() && g.settings.level === "model" && !model) { st = t("needModel"); }
   else if (s.toMove !== human()) { st = s.pending ? t("aiMill") : t("think"); }
   else if (s.pending) { st = t("mill"); sub = t("millSub"); }
   else { const ph = M.phase(s); st = t(ph); if (ph !== "place") sub = sel === null ? t("pick") : t("dest"); }
@@ -250,10 +258,11 @@ function act(a) {
 function maybeAI() {
   const s = cur();
   if (M.result(s) !== null || s.toMove === human() || timer) return;
+  if (g.settings.level === "model" && !model) { render(); return; }   // wait until a model is loaded
   timer = setTimeout(() => {
     timer = null;
     const lvl = g.settings.level;
-    act(M.chooseMove(cur(), lvl));
+    act(lvl === "model" && model ? M.modelChoose(model, cur(), 0) : M.chooseMove(cur(), lvl));
   }, s.pending ? 650 : 450);
   render();
 }
@@ -293,10 +302,24 @@ function newGame() {
 function setLang(l) {
   lang = T[l] ? l : "en"; document.documentElement.lang = lang; $("lang").value = lang; store("lang", lang);
   document.querySelectorAll("[data-t]").forEach(el => { const v = T[lang][el.dataset.t]; if (typeof v === "string") el.textContent = v; });
-  if (g) render();
+  if (g) { render(); showModel(); }
 }
 
 function save() { store("game", JSON.stringify(g)); }
+
+function showModel() {
+  $("modelBox").hidden = g.settings.level !== "model";
+  const info = $("modelInfo");
+  info.textContent = modelErr ? t("modelBad") : model ? t("modelOk")(model.step) : t("noModel");
+  info.classList.toggle("err", modelErr);
+}
+
+function useModel(text, remember) {
+  try { model = M.loadModel(text); modelErr = false; } catch (e) { modelErr = true; showModel(); return false; }
+  if (remember) store("model", text);        // may not fit in storage; the game works without it
+  showModel(); render(); maybeAI();
+  return true;
+}
 
 function start(data) {
   drawStatic();
@@ -315,7 +338,16 @@ function start(data) {
   $("undo").addEventListener("click", undo);
   $("lang").addEventListener("change", e => setLang(e.target.value));
   // strength can change mid-game; colour and jumping rule need a new game
-  $("level").addEventListener("change", e => { g.settings.level = e.target.value; save(); });
+  $("level").addEventListener("change", e => { g.settings.level = e.target.value; save(); showModel(); render(); maybeAI(); });
+  $("modelFile").addEventListener("change", async e => {
+    const f = e.target.files[0]; if (!f) return;
+    useModel(await f.text(), true);
+  });
+  // a model saved earlier in this browser, or a model.json next to this page
+  const kept = load("model");
+  if (!(kept && useModel(kept, false)))
+    fetch("model.json").then(r => r.ok ? r.text() : null).then(x => { if (x && !model) useModel(x, false); }).catch(() => {});
+  showModel();
   window.claude?.hot?.snapshot?.(() => ({ game: g, lang }));
   render(); maybeAI();
 }

@@ -147,8 +147,59 @@
     return best;
   }
 
+  // ----- trained DQN (exported by muehle/export_model.py) ----------------
+  // Same observation as muehle/env.py encode(): 24 x mine, 24 x theirs, 24 x empty,
+  // then 9 scalars, always from the point of view of the side to move.
+  function encode(s) {
+    const me = s.toMove, them = opponent(me), x = new Float32Array(3 * N + 9), ph = phase(s);
+    for (let i = 0; i < N; i++) {
+      const v = s.board[i];
+      x[i] = v === me ? 1 : 0; x[N + i] = v === them ? 1 : 0; x[2 * N + i] = v === EMPTY ? 1 : 0;
+    }
+    const sc = [hand(s, me) / PIECES, hand(s, them) / PIECES, onBoard(s, me) / PIECES, onBoard(s, them) / PIECES,
+      s.pending ? 1 : 0, ph === "place" ? 1 : 0, ph === "move" ? 1 : 0, ph === "fly" ? 1 : 0,
+      s.sinceRemoval / s.rules.drawPlies];
+    for (let k = 0; k < 9; k++) x[3 * N + k] = sc[k];
+    return x;
+  }
+  function loadModel(json) {
+    const m = typeof json === "string" ? JSON.parse(json) : json;
+    if (!m || m.format !== "muehle-dqn-mlp-v1" || !Array.isArray(m.layers) || !m.layers.length)
+      throw new Error("not a Mühle model file");
+    const layers = m.layers.map(l => {
+      if (l.w.length !== l.in * l.out || l.b.length !== l.out) throw new Error("broken layer sizes");
+      return { in: l.in, out: l.out, w: Float32Array.from(l.w), b: Float32Array.from(l.b) };
+    });
+    if (layers[0].in !== 3 * N + 9 || layers[layers.length - 1].out !== N_ACTIONS)
+      throw new Error("model does not fit this board (" + layers[0].in + " inputs, " + layers[layers.length - 1].out + " outputs)");
+    return { step: m.step, layers };
+  }
+  function qValues(model, s) {
+    let x = encode(s);
+    model.layers.forEach((l, k) => {
+      const y = new Float32Array(l.out), last = k === model.layers.length - 1;
+      for (let o = 0; o < l.out; o++) {
+        let acc = l.b[o]; const row = o * l.in;
+        for (let i = 0; i < l.in; i++) acc += l.w[row + i] * x[i];
+        y[o] = last || acc > 0 ? acc : 0;                       // ReLU except after the last layer
+      }
+      x = y;
+    });
+    return x;
+  }
+  function modelChoose(model, s, epsilon, rand) {
+    rand = rand || Math.random;
+    const legal = legalActions(s);
+    if (epsilon && rand() < epsilon) return legal[Math.floor(rand() * legal.length)];
+    const q = qValues(model, s);
+    let best = legal[0];
+    for (const a of legal) if (q[a] > q[best]) best = a;    // argmax over legal actions only
+    return best;
+  }
+
   const api = { N, EMPTY, WHITE, BLACK, PIECES, N_ACTIONS, COORDS, LABELS, ADJACENT, MILLS, LEVELS,
     opponent, placeAction, moveAction, removeAction, decode, actionToStr, newGame, hand, onBoard, total,
-    phase, inMill, removable, legalActions, result, apply, evaluate, chooseMove };
+    phase, inMill, removable, legalActions, result, apply, evaluate, chooseMove,
+    encode, loadModel, qValues, modelChoose };
   if (typeof module !== "undefined" && module.exports) module.exports = api; else root.Muehle = api;
 })(typeof self !== "undefined" ? self : this);
