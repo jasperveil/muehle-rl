@@ -6,3 +6,6 @@ __pycache__/
 checkpoints/
 runs/
 .idea/
+train_log.csv
+checkpoint.pt
+training.png

@@ -13,6 +13,7 @@ people who learned the game at a kitchen table rather than from a rulebook.
 | `muehle/env.py` | RL interface: `encode(state)` (81 floats, side-to-move view), `action_mask`, `MuehleEnv`. |
 | `muehle/vs_env.py` | Single-agent env for DQN: a fixed opponent is part of the environment. Reward ±1 for win/loss plus ±`capture_reward` (default 0.1) per stone taken/lost. |
 | `muehle/cli.py` | Play in the terminal. |
+| `plot_training.py` | Plots `train_log.csv`: results vs the random player, TD loss and ε. `--live` redraws every 10 s during training. |
 | `web/` | Playable browser board. `engine.js` is a port of the Python rules. |
 | `tests/` | Rules tests, plus a check that `engine.js` agrees with Python move for move. |
 
