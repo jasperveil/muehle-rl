@@ -20,12 +20,12 @@ class Config:
     buffer_size: int = 50_000
     batch_size: int = 64
     lr: float = 1e-4
-    gamma: float = 0.99
+    gamma: float = 0.95
     eps_start: float = 1.0
     eps_end: float = 0.05
     eps_decay_steps: int = 100_000
     warmup: int = 2_000             # transitions in the buffer before the first update
-    target_sync: int = 2_000        # steps between w- <- w
+    target_sync: int = 10_000        # steps between w- <- w
     capture_reward: float = 0.1
     eval_every: int = 10_000
     eval_games: int = 100
@@ -89,7 +89,16 @@ def train(cfg: Config) -> None:
             obs, mask = env.reset()
 
         if step % cfg.eval_every == 0:
-            ...   # unchanged from the skeleton: evaluate, print, write CSV, save checkpoint
+            if step % cfg.eval_every == 0:
+                res = evaluate(net, RandomPlayer(seed=step), cfg.eval_games, seed=10_000 + step)
+            avg_loss = sum(losses) / len(losses) if losses else float("nan")
+            losses = []
+            print(f"step {step:>7}  games {games:>5}  eps {eps:.2f}  loss {avg_loss:.4f}  "
+                  f"vs random: win {res['win']:.0%} draw {res['draw']:.0%} loss {res['loss']:.0%}")
+            writer.writerow([step, games, eps, avg_loss, res["win"], res["draw"], res["loss"]])
+            log.flush()
+            torch.save({"model": net.state_dict(), "config": asdict(cfg), "step": step},
+                       "checkpoint.pt")
     log.close()
 
 
