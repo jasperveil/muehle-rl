@@ -6,3 +6,8 @@ __pycache__/
 checkpoints/
 runs/
 .idea/
+runs/
+checkpoint_v2.pt
+best_v2.pt
+train_log_v2.csv
+model.json
