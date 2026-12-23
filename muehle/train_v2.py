@@ -45,7 +45,7 @@ class Config:
     eps_end: float = 0.05
     eps_decay_steps: int = 100_000
     warmup: int = 5_000
-    target_sync: int = 2_000
+    target_sync: int = 10_000
     capture_reward: float = 0.1
     # who v2 plays against while training, and how often
     opponents: dict = field(default_factory=lambda: {"random": 0.2, "v1": 0.3, "easy": 0.25, "medium": 0.25})
